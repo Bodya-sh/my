@@ -402,14 +402,23 @@
     // 1. НАЛАШТУВАННЯ FIREBASE (вставиш свої ключі на Кроці 1)
     // Поки тут "YOUR_API_KEY", додаток працює локально в пам'яті телефону.
     // =========================================================================
-    const FIREBASE_CONFIG = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:000000000000"
-    };
+   // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDyLOKSossNzLeglZRS3WDVL_R6rSYYsNU",
+  authDomain: "mybudget-5d110.firebaseapp.com",
+  projectId: "mybudget-5d110",
+  storageBucket: "mybudget-5d110.firebasestorage.app",
+  messagingSenderId: "174433880627",
+  appId: "1:174433880627:web:3752ad47282e0d8ebef146"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
     const INVITE_CODE = "BODYA2026"; // Секретний код для реєстрації нових людей
 
     const USE_CLOUD = FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY";
