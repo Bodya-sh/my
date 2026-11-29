@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Budget" />
+  <meta name="theme-color" content="#0f1115" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Budget PWA</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --card-2: #222631;
+      --text: #f3f5f8;
+      --muted: #8e96a8;
+      --accent: #4f8cff;
+      --green: #2ecc71;
+      --yellow: #f1c40f;
+      --red: #ff5c5c;
+      --border: #2a2f3d;
+      --radius: 16px;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      padding-top: var(--safe-top); padding-bottom: calc(84px + var(--safe-bottom));
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 520px; margin: 0 auto; padding: 12px 16px; }
+
+    /* Top bar */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0 14px; position: sticky; top: 0; background: var(--bg); z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--card-2); color: var(--muted); }
+    .badge.cloud { color: var(--green); }
+    .curr-switch {
+      display: flex; background: var(--card); border-radius: 12px; padding: 3px; border: 1px solid var(--border);
+    }
+    .curr-switch button {
+      border: none; background: transparent; color: var(--muted); font-weight: 600;
+      padding: 6px 12px; border-radius: 9px; font-size: 13px; cursor: pointer;
+    }
+    .curr-switch button.active { background: var(--accent); color: #fff; }
+
+    /* Cards & UI */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 12px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .big-num { font-size: 28px; font-weight: 700; margin: 6px 0; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .yellow { color: var(--yellow); }
+
+    h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; font-size: 15px; margin-bottom: 10px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 600;
+      background: var(--accent); color: #fff; cursor: pointer;
+    }
+    .btn-sec { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(255,92,92,0.15); color: var(--red); border: 1px solid rgba(255,92,92,0.3); }
+    .btn-sm { padding: 8px 12px; font-size: 13px; width: auto; border-radius: 10px; }
+
+    /* Progress bar */
+    .bar-bg { width: 100%; height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s; }
+
+    /* List items */
+    .tx-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-title { font-weight: 500; font-size: 15px; }
+    .tx-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tx-amt { font-weight: 600; text-align: right; }
+
+    /* Bottom nav */
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(24, 27, 34, 0.94); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center;
+      padding: 8px 6px calc(8px + var(--safe-bottom)); z-index: 30;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted); font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .nav button.active { color: var(--accent); font-weight: 600; }
+    .nav .fab {
+      width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff;
+      font-size: 28px; line-height: 1; justify-self: center; margin-top: -18px;
+      box-shadow: 0 6px 18px rgba(79, 140, 255, 0.45); display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .modal {
+      width: 100%; max-width: 520px; background: var(--card); border-radius: 22px 22px 0 0;
+      padding: 18px 16px calc(18px + var(--safe-bottom)); max-height: 90vh; overflow-y: auto;
+      border-top: 1px solid var(--border);
+    }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .seg button {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--muted); font-weight: 600; cursor: pointer;
+    }
+    .seg button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .pill {
+      display: inline-block; padding: 4px 9px; border-radius: 8px; font-size: 12px;
+      background: var(--card-2); color: var(--muted); margin: 2px;
+    }
+    .toast {
+      position: fixed; top: calc(16px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+      background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 99px;
+      font-size: 13px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="container hidden" style="padding-top: 12vh;">
+    <div class="card">
+      <h2 style="margin:0 0 6px;">Особистий і спільний бюджет</h2>
+      <p class="muted" style="margin:0 0 16px;">Вхід по приватному логіну (наприклад, <b>bodya23</b>)</p>
+      <div class="seg">
+        <button id="tabLogin" class="active" onclick="setAuthMode('login')">Вхід</button>
+        <button id="tabReg" onclick="setAuthMode('register')">Реєстрація</button>
+      </div>
+      <input id="authUser" placeholder="Логін (наприклад, bodya23)" autocomplete="username" />
+      <input id="authPass" type="password" placeholder="Пароль (мін. 6 символів)" autocomplete="current-password" />
+      <input id="authInvite" class="hidden" placeholder="Інвайт-код (від власника)" />
+      <button class="btn" onclick="submitAuth()" id="authBtn">Увійти</button>
+      <p id="authHint" class="muted" style="margin-top:12px; text-align:center;"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appShell" class="container hidden">
+    <div class="topbar">
+      <div class="brand">
+        <span id="userLabel">Бюджет</span>
+        <span id="modeBadge" class="badge">Local</span>
+      </div>
+      <div class="curr-switch">
+        <button id="btnEUR" class="active" onclick="setCurrency('EUR')">EUR €</button>
+        <button id="btnUAH" onclick="setCurrency('UAH')">UAH ₴</button>
+      </div>
+    </div>
+
+    <!-- VIEW: HOME -->
+    <section id="view-home">
+      <div class="card">
+        <div class="row">
+          <span class="muted" id="monthLabel">Цей місяць</span>
+          <span class="muted" id="dailySafeLabel"></span>
+        </div>
+        <div class="big-num" id="balanceNum">0.00 €</div>
+        <div class="row muted">
+          <span>Доходи: <b class="green" id="incNum">0</b></span>
+          <span>Витрати: <b class="red" id="expNum">0</b></span>
+        </div>
+      </div>
+
+      <div class="card" id="limitsCard">
+        <div class="row" style="margin-bottom:8px;">
+          <h3 style="margin:0;">Місячні ліміти</h3>
+          <button class="btn btn-sec btn-sm" onclick="openLimitModal()">Налаштувати</button>
+        </div>
+        <div id="limitsList" class="muted">Ліміти ще не задані</div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:6px;">
+          <h3 style="margin:0;">Останні операції</h3>
+          <input id="searchInput" placeholder="Пошук..." style="width:140px; margin:0; padding:6px 10px; font-size:13px;" oninput="renderAll()" />
+        </div>
+        <div id="txList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: GROUPS -->
+    <section id="view-groups" class="hidden">
+      <div class="card">
+        <div class="row">
+          <h3 style="margin:0;">Спільні групи</h3>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sec btn-sm" onclick="openJoinGroupModal()">Увійти по коду</button>
+            <button class="btn btn-sm" onclick="openCreateGroupModal()">+ Група</button>
+          </div>
+        </div>
+        <div id="groupsList" style="margin-top:10px;"></div>
+      </div>
+
+      <div id="groupDetail" class="hidden">
+        <div class="card">
+          <div class="row">
+            <div>
+              <h3 id="gdName" style="margin:0;"></h3>
+              <span class="muted">Код запрошення: <b id="gdCode"></b></span>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="leaveOrDeleteGroup()">Видалити</button>
+          </div>
+          <div id="gdMembers" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Загальний внесок у бюджет (<span class="curSym">EUR</span>)</h3>
+          <div id="gdContribTotal"></div>
+        </div>
+
+        <div class="card">
+          <h3>Хто скільки заплатив по категоріях</h3>
+          <div id="gdContribCat"></div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <h3 style="margin:0;">Баланс / Хто кому винен</h3>
+            <button class="btn btn-sec btn-sm" onclick="settleGroup()">Розрахуватися</button>
+          </div>
+          <div id="gdDebts"></div>
+        </div>
+
+        <div class="card">
+          <h3>Спільна стрічка</h3>
+          <div id="gdTxList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: ANALYTICS -->
+    <section id="view-analytics" class="hidden">
+      <div class="card">
+        <h3>Порівняння з минулим місяцем</h3>
+        <div id="anCompare" class="muted"></div>
+      </div>
+      <div class="card">
+        <h3>Топ категорій витрат</h3>
+        <div id="anCats"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: SETTINGS -->
+    <section id="view-settings" class="hidden">
+      <div class="card">
+        <h3>Швидкий AI-імпорт (чеки та виписки)</h3>
+        <p class="muted" style="margin-top:0;">Скопіюй промпт → кинь його разом із випискою Monobank або фото чека в будь-який AI-чат → встав отриманий JSON сюди.</p>
+        <div class="seg">
+          <button class="btn btn-sec" onclick="copyAIPrompt()">Скопіювати промпт</button>
+          <button class="btn" onclick="openImportModal()">Вставити JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Регулярні платежі (шаблони)</h3>
+        <div id="recurringList"></div>
+        <button class="btn btn-sec" style="margin-top:8px;" onclick="openRecurringModal()">+ Додати шаблон</button>
+      </div>
+
+      <div class="card">
+        <h3>Категорії</h3>
+        <div id="catsManage" style="margin-bottom:10px;"></div>
+        <div class="row">
+          <input id="newCatName" placeholder="Нова категорія витрат" style="margin:0;" />
+          <button class="btn btn-sm" onclick="addCategory()">Додати</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Дані та акаунт</h3>
+        <div class="seg">
+          <button class="btn btn-sec" onclick="exportCSV()">Експорт CSV</button>
+          <button class="btn btn-sec" onclick="exportJSON()">Бекап JSON</button>
+        </div>
+        <button class="btn btn-danger" onclick="logout()">Вийти з акаунту</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottomNav" class="nav hidden">
+    <button class="active" onclick="switchTab('home', this)"><span>🏠</span>Головна</button>
+    <button onclick="switchTab('groups', this)"><span>👥</span>Групи</button>
+    <button class="fab" onclick="openAddModal()">+</button>
+    <button onclick="switchTab('analytics', this)"><span>📊</span>Аналітика</button>
+    <button onclick="switchTab('settings', this)"><span>⚙️</span>Меню</button>
+  </nav>
+
+  <!-- MODAL: ADD TRANSACTION -->
+  <div id="addModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('addModal')">
+    <div class="modal">
+      <div class="row" style="margin-bottom:12px;">
+        <h3 style="margin:0;">Новий запис</h3>
+        <button class="btn btn-sec btn-sm" onclick="closeModal('addModal')">✕</button>
+      </div>
+      <div class="seg">
+        <button id="txTypeExp" class="active" onclick="setTxType('expense')">Витрата</button>
+        <button id="txTypeInc" onclick="setTxType('income')">Дохід</button>
+      </div>
+      <div class="row">
+        <input id="txAmount" type="number" step="0.01" inputmode="decimal" placeholder="Сума" />
+        <select id="txCurrency" style="width:110px;">
+          <option value="EUR">EUR €</option>
+          <option value="UAH">UAH ₴</option>
+        </select>
+      </div>
+      <select id="txScope" onchange="toggleGroupFields()"></select>
+      <select id="txCategory"></select>
+      <input id="txNote" placeholder="Коментар (наприклад, SPAR, оренда)" />
+      <input id="txDate" type="date" />
+      <input id="txCardUah" type="number" step="0.01" placeholder="Списання з картки в UAH (опційно, для довідки)" />
+      <div id="txGroupOpts" class="hidden">
+        <label class="muted">Хто платив:</label>
+        <select id="txPaidBy"></select>
+      </div>
+      <button class="btn" onclick="saveTx()">Зберегти</button>
+    </div>
+  </div>
+
+  <!-- MODAL: AI IMPORT -->
+  <div id="importModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('importModal')">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <h3 style="margin:0;">Імпорт JSON від AI</h3>
+        <button class="btn btn-sec btn-sm" onclick="closeModal('importModal')">✕</button>
+      </div>
+      <select id="impScope"></select>
+      <textarea id="impJson" rows="7" placeholder='Встав сюди JSON-масив від AI...'></textarea>
+      <button class="btn" onclick="runImport()">Додати всі транзакції</button>
+    </div>
+  </div>
+
+  <!-- MODAL: LIMITS -->
+  <div id="limitModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('limitModal')">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <h3 style="margin:0;">Місячні ліміти (<span class="curSym">EUR</span>)</h3>
+        <button class="btn btn-sec btn-sm" onclick="closeModal('limitModal')">✕</button>
+      </div>
+      <div id="limitInputs"></div>
+      <button class="btn" onclick="saveLimits()">Зберегти ліміти</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE / JOIN GROUP -->
+  <div id="groupModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('groupModal')">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <h3 id="groupModalTitle" style="margin:0;">Група</h3>
+        <button class="btn btn-sec btn-sm" onclick="closeModal('groupModal')">✕</button>
+      </div>
+      <input id="groupModalInput" placeholder="" />
+      <button class="btn" onclick="submitGroupModal()">Підтвердити</button>
+    </div>
+  </div>
+
+  <!-- MODAL: RECURRING -->
+  <div id="recModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('recModal')">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <h3 style="margin:0;">Новий шаблон</h3>
+        <button class="btn btn-sec btn-sm" onclick="closeModal('recModal')">✕</button>
+      </div>
+      <input id="recTitle" placeholder="Назва (наприклад, Оренда, Спортзал)" />
+      <div class="row">
+        <input id="recAmount" type="number" step="0.01" placeholder="Сума" />
+        <select id="recCurr" style="width:110px;"><option value="EUR">EUR</option><option value="UAH">UAH</option></select>
+      </div>
+      <select id="recCat"></select>
+      <select id="recScope"></select>
+      <button class="btn" onclick="saveRecurring()">Зберегти шаблон</button>
+    </div>
+  </div>
+
+  <script type="module">
+    // =========================================================================
+    // 1. НАЛАШТУВАННЯ FIREBASE (вставиш свої ключі на Кроці 1)
+    // Поки тут "YOUR_API_KEY", додаток працює локально в пам'яті телефону.
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:000000000000"
+    };
+    const INVITE_CODE = "BODYA2026"; // Секретний код для реєстрації нових людей
+
+    const USE_CLOUD = FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY";
+    let auth = null, db = null, fb = {};
+
+    if (USE_CLOUD) {
+      const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+      ]);
+      const app = initializeApp(FIREBASE_CONFIG);
+      auth = authMod.getAuth(app);
+      db = fsMod.initializeFirestore(app, { localCache: fsMod.persistentLocalCache() });
+      fb = { ...authMod, ...fsMod };
+    }
+
+    // =========================================================================
+    // 2. СТАН ДОДАТКУ
+    // =========================================================================
+    const DEFAULT_EXP_CATS = ["Продукти", "Кафе та ресторани", "Житло / Комуналка", "Транспорт", "Одяг", "Спорт і здоров'я", "Розваги", "Підписки", "Інше"];
+    const DEFAULT_INC_CATS = ["Робота / Фріланс", "Повернення боргу", "Інше"];
+
+    let state = {
+      user: null, // { uid, username }
+      currency: "EUR",
+      txType: "expense",
+      activeGroupId: null,
+      groupModalMode: "create",
+      categories: [...DEFAULT_EXP_CATS],
+      limits: { EUR: {}, UAH: {} },
+      recurring: [],
+      groups: [], // { id, name, code, members: [username] }
+      transactions: [] // { id, scope: 'personal'|groupId, type, amount, currency, category, note, date, paidBy, cardUah }
+    };
+
+    const sym = (c = state.currency) => c === "EUR" ? "€" : "₴";
+    const fmt = (n, c = state.currency) => `${Number(n || 0).toFixed(2)} ${sym(c)}`;
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const toast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2300);
+    };
+
+    // Local persistence fallback
+    const saveLocal = () => localStorage.setItem("budget_pwa_v1", JSON.stringify({
+      user: state.user, categories: state.categories, limits: state.limits,
+      recurring: state.recurring, groups: state.groups, transactions: state.transactions
+    }));
+    const loadLocal = () => {
+      const raw = localStorage.getItem("budget_pwa_v1");
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      Object.assign(state, d);
+    };
+
+    // =========================================================================
+    // 3. АВТОРИЗАЦІЯ
+    // =========================================================================
+    let authMode = "login";
+    window.setAuthMode = (m) => {
+      authMode = m;
+      document.getElementById("tabLogin").classList.toggle("active", m === "login");
+      document.getElementById("tabReg").classList.toggle("active", m === "register");
+      document.getElementById("authInvite").classList.toggle("hidden", m === "login");
+      document.getElementById("authBtn").textContent = m === "login" ? "Увійти" : "Створити акаунт";
+    };
+
+    window.submitAuth = async () => {
+      const username = document.getElementById("authUser").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const pass = document.getElementById("authPass").value;
+      const invite = document.getElementById("authInvite").value.trim();
+      if (!username || pass.length < 6) return toast("Введи логін і пароль (мін. 6 символів)");
+
+      if (!USE_CLOUD) {
+        if (authMode === "register" && invite !== INVITE_CODE) return toast("Невірний інвайт-код");
+        state.user = { uid: "local_" + username, username };
+        saveLocal();
+        startApp();
+        return;
+      }
+
+      const email = `${username}@mybudget.app`;
+      try {
+        if (authMode === "register") {
+          if (invite !== INVITE_CODE) return toast("Невірний інвайт-код");
+          await fb.createUserWithEmailAndPassword(auth, email, pass);
+        } else {
+          await fb.signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (e) {
+        toast("Помилка входу: " + (e.code || e.message));
+      }
+    };
+
+    window.logout = async () => {
+      if (USE_CLOUD) await fb.signOut(auth);
+      state.user = null;
+      if (!USE_CLOUD) saveLocal();
+      location.reload();
+    };
+
+    // =========================================================================
+    // 4. СИНХРОНІЗАЦІЯ З CLOUD (FIRESTORE)
+    // =========================================================================
+    let unsubs = [];
+    async function subscribeCloud() {
+      unsubs.forEach(u => u()); unsubs = [];
+      const uRef = fb.doc(db, "users", state.user.uid);
+      const uSnap = await fb.getDoc(uRef);
+      if (uSnap.exists()) {
+        const d = uSnap.data();
+        state.categories = d.categories || [...DEFAULT_EXP_CATS];
+        state.limits = d.limits || { EUR: {}, UAH: {} };
+        state.recurring = d.recurring || [];
+      } else {
+        await fb.setDoc(uRef, { username: state.user.username, categories: state.categories, limits: state.limits, recurring: [] });
+      }
+
+      // Personal transactions
+      const qPers = fb.query(fb.collection(db, "users", state.user.uid, "transactions"), fb.orderBy("date", "desc"));
+      unsubs.push(fb.onSnapshot(qPers, snap => {
+        const pers = snap.docs.map(d => ({ id: d.id, ...d.data(), scope: "personal" }));
+        state.transactions = [...pers, ...state.transactions.filter(t => t.scope !== "personal")];
+        renderAll();
+      }));
+
+      // Shared groups
+      const qGrp = fb.query(fb.collection(db, "groups"), fb.where("members", "array-contains", state.user.username));
+      unsubs.push(fb.onSnapshot(qGrp, snap => {
+        state.groups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.groups.forEach(g => {
+          const qGTx = fb.query(fb.collection(db, "groups", g.id, "transactions"), fb.orderBy("date", "desc"));
+          unsubs.push(fb.onSnapshot(qGTx, tSnap => {
+            const gtx = tSnap.docs.map(d => ({ id: d.id, ...d.data(), scope: g.id }));
+            state.transactions = [...state.transactions.filter(t => t.scope !== g.id), ...gtx];
+            renderAll();
+          }));
+        });
+        renderAll();
+      }));
+    }
+
+    async function persistUserMeta() {
+      if (!USE_CLOUD) return saveLocal();
+      await fb.setDoc(fb.doc(db, "users", state.user.uid), {
+        username: state.user.username, categories: state.categories, limits: state.limits, recurring: state.recurring
+      }, { merge: true });
+    }
+
+    async function persistTx(tx) {
+      if (!USE_CLOUD) {
+        tx.id = "tx_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        state.transactions.unshift(tx);
+        saveLocal(); renderAll(); return;
+      }
+      const col = tx.scope === "personal"
+        ? fb.collection(db, "users", state.user.uid, "transactions")
+        : fb.collection(db, "groups", tx.scope, "transactions");
+      await fb.addDoc(col, tx);
+    }
+
+    window.deleteTx = async (id, scope) => {
+      if (!confirm("Видалити запис?")) return;
+      if (!USE_CLOUD) {
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        saveLocal(); renderAll(); return;
+      }
+      const ref = scope === "personal"
+        ? fb.doc(db, "users", state.user.uid, "transactions", id)
+        : fb.doc(db, "groups", scope, "transactions", id);
+      await fb.deleteDoc(ref);
+    };
+
+    // =========================================================================
+    // 5. НАВІГАЦІЯ ТА РЕНДЕР
+    // =========================================================================
+    window.setCurrency = (c) => {
+      state.currency = c;
+      document.getElementById("btnEUR").classList.toggle("active", c === "EUR");
+      document.getElementById("btnUAH").classList.toggle("active", c === "UAH");
+      document.querySelectorAll(".curSym").forEach(el => el.textContent = c);
+      renderAll();
+    };
+
+    window.switchTab = (name, btn) => {
+      ["home", "groups", "analytics", "settings"].forEach(v =>
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== name)
+      );
+      document.querySelectorAll("#bottomNav button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderAll();
+    };
+
+    window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
+
+    function renderAll() {
+      if (!state.user) return;
+      renderHome();
+      renderGroups();
+      renderAnalytics();
+      renderSettings();
+    }
+
+    function renderHome() {
+      const now = new Date();
+      const ym = now.toISOString().slice(0, 7);
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+
+      const persCur = state.transactions.filter(t => t.scope === "personal" && t.currency === state.currency);
+      const thisMonth = persCur.filter(t => (t.date || "").startsWith(ym));
+
+      const inc = thisMonth.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+      const exp = thisMonth.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+      const bal = inc - exp;
+
+      document.getElementById("monthLabel").textContent = now.toLocaleString("uk-UA", { month: "long", year: "numeric" });
+      document.getElementById("balanceNum").textContent = fmt(bal);
+      document.getElementById("incNum").textContent = fmt(inc);
+      document.getElementById("expNum").textContent = fmt(exp);
+
+      const totalLimit = Object.values(state.limits[state.currency] || {}).reduce((s, v) => s + Number(v || 0), 0);
+      const safeBase = totalLimit > 0 ? Math.max(0, totalLimit - exp) : Math.max(0, bal);
+      document.getElementById("dailySafeLabel").textContent = `~${fmt(safeBase / daysLeft)}/день`;
+
+      // Limits
+      const lims = state.limits[state.currency] || {};
+      const limKeys = Object.keys(lims).filter(k => Number(lims[k]) > 0);
+      const limEl = document.getElementById("limitsList");
+      if (!limKeys.length) {
+        limEl.innerHTML = `<span class="muted">Ліміти для ${state.currency} не задані</span>`;
+      } else {
+        limEl.innerHTML = limKeys.map(cat => {
+          const spent = thisMonth.filter(t => t.type === "expense" && t.category === cat).reduce((s, t) => s + Number(t.amount), 0);
+          const lim = Number(lims[cat]);
+          const pct = Math.min(100, Math.round((spent / lim) * 100));
+          const col = pct >= 100 ? "var(--red)" : pct >= 80 ? "var(--yellow)" : "var(--green)";
+          return `<div style="margin-bottom:10px;">
+            <div class="row" style="font-size:13px;"><span>${cat}</span><span><b>${fmt(spent)}</b> / ${fmt(lim)}</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${col};"></div></div>
+          </div>`;
+        }).join("");
+      }
+
+      // Transactions list
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const filtered = persCur.filter(t => !q || (t.note || "").toLowerCase().includes(q) || (t.category || "").toLowerCase().includes(q));
+      const listEl = document.getElementById("txList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="muted">Поки немає записів у ${state.currency}</p>`;
+      } else {
+        listEl.innerHTML = filtered.slice(0, 40).map(t => `
+          <div class="tx-item" onclick="deleteTx('${t.id}','personal')">
+            <div>
+              <div class="tx-title">${t.category}${t.note ? ` · ${t.note}` : ""}</div>
+              <div class="tx-sub">${t.date}${t.cardUah ? ` · з картки: ${t.cardUah} ₴` : ""}</div>
+            </div>
+            <div class="tx-amt ${t.type === "income" ? "green" : ""}">${t.type === "income" ? "+" : "-"}${fmt(t.amount, t.currency)}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    // =========================================================================
+    // 6. СПІЛЬНІ ГРУПИ + % ВНЕСКІВ + ХТО КОМУ ВИНЕН
+    // =========================================================================
+    window.openCreateGroupModal = () => {
+      state.groupModalMode = "create";
+      document.getElementById("groupModalTitle").textContent = "Створити спільну групу";
+      document.getElementById("groupModalInput").placeholder = "Назва (наприклад, Квартира або Поїздка)";
+      document.getElementById("groupModalInput").value = "";
+      document.getElementById("groupModal").classList.remove("hidden");
+    };
+    window.openJoinGroupModal = () => {
+      state.groupModalMode = "join";
+      document.getElementById("groupModalTitle").textContent = "Увійти в групу по коду";
+      document.getElementById("groupModalInput").placeholder = "Код запрошення (наприклад, GRP-4821)";
+      document.getElementById("groupModalInput").value = "";
+      document.getElementById("groupModal").classList.remove("hidden");
+    };
+
+    window.submitGroupModal = async () => {
+      const val = document.getElementById("groupModalInput").value.trim();
+      if (!val) return;
+      if (state.groupModalMode === "create") {
+        const code = "GRP-" + Math.floor(1000 + Math.random() * 9000);
+        const grp = { name: val, code, members: [state.user.username] };
+        if (!USE_CLOUD) {
+          grp.id = "grp_" + Date.now();
+          state.groups.push(grp); state.activeGroupId = grp.id;
+          saveLocal(); renderAll();
+        } else {
+          const ref = await fb.addDoc(fb.collection(db, "groups"), grp);
+          state.activeGroupId = ref.id;
+        }
+        toast(`Групу створено! Код: ${code}`);
+      } else {
+        if (!USE_CLOUD) return toast("Вхід по коду працює після підключення Firebase");
+        const q = fb.query(fb.collection(db, "groups"), fb.where("code", "==", val.toUpperCase()));
+        const snap = await fb.getDocs(q);
+        if (snap.empty) return toast("Групу з таким кодом не знайдено");
+        const gDoc = snap.docs[0];
+        await fb.updateDoc(gDoc.ref, { members: fb.arrayUnion(state.user.username) });
+        state.activeGroupId = gDoc.id;
+        toast("Ти приєднався до групи!");
+      }
+      closeModal("groupModal");
+    };
+
+    window.selectGroup = (id) => { state.activeGroupId = id; renderGroups(); };
+
+    window.leaveOrDeleteGroup = async () => {
+      if (!state.activeGroupId || !confirm("Вийти / видалити цю групу?")) return;
+      if (!USE_CLOUD) {
+        state.groups = state.groups.filter(g => g.id !== state.activeGroupId);
+        state.activeGroupId = null; saveLocal(); renderAll(); return;
+      }
+      await fb.updateDoc(fb.doc(db, "groups", state.activeGroupId), { members: fb.arrayRemove(state.user.username) });
+      state.activeGroupId = null; renderGroups();
+    };
+
+    window.settleGroup = async () => {
+      if (!state.activeGroupId || !confirm("Зафіксувати розрахунок і обнулити поточний борг?")) return;
+      await persistTx({
+        scope: state.activeGroupId, type: "settlement", amount: 0, currency: state.currency,
+        category: "Розрахунок", note: "Борги обнулено", date: todayStr(), paidBy: state.user.username
+      });
+      toast("Розрахунок зафіксовано");
+    };
+
+    function renderGroups() {
+      const listEl = document.getElementById("groupsList");
+      if (!state.groups.length) {
+        listEl.innerHTML = `<span class="muted">Немає спільних груп. Створи першу!</span>`;
+        document.getElementById("groupDetail").classList.add("hidden");
+        return;
+      }
+      if (!state.activeGroupId) state.activeGroupId = state.groups[0].id;
+      listEl.innerHTML = state.groups.map(g =>
+        `<button class="btn ${g.id === state.activeGroupId ? "" : "btn-sec"} btn-sm" style="margin:0 6px 6px 0;" onclick="selectGroup('${g.id}')">${g.name}</button>`
+      ).join("");
+
+      const grp = state.groups.find(g => g.id === state.activeGroupId);
+      if (!grp) return;
+      document.getElementById("groupDetail").classList.remove("hidden");
+      document.getElementById("gdName").textContent = grp.name;
+      document.getElementById("gdCode").textContent = grp.code;
+      document.getElementById("gdMembers").innerHTML = grp.members.map(m => `<span class="pill">@${m}</span>`).join("");
+
+      const gTx = state.transactions.filter(t => t.scope === grp.id && t.currency === state.currency);
+      const expTx = gTx.filter(t => t.type === "expense");
+      const total = expTx.reduce((s, t) => s + Number(t.amount), 0);
+
+      // Total contribution %
+      const byMember = {};
+      grp.members.forEach(m => byMember[m] = 0);
+      expTx.forEach(t => { byMember[t.paidBy] = (byMember[t.paidBy] || 0) + Number(t.amount); });
+
+      document.getElementById("gdContribTotal").innerHTML = total === 0
+        ? `<span class="muted">Поки немає витрат у ${state.currency}</span>`
+        : Object.entries(byMember).map(([m, amt]) => {
+            const pct = Math.round((amt / total) * 100);
+            return `<div style="margin-bottom:8px;">
+              <div class="row" style="font-size:14px;"><span><b>@${m}</b></span><span>${pct}% (${fmt(amt)})</span></div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div>
+            </div>`;
+          }).join("");
+
+      // By category %
+      const catMap = {};
+      expTx.forEach(t => {
+        if (!catMap[t.category]) catMap[t.category] = { total: 0, members: {} };
+        catMap[t.category].total += Number(t.amount);
+        catMap[t.category].members[t.paidBy] = (catMap[t.category].members[t.paidBy] || 0) + Number(t.amount);
+      });
+      document.getElementById("gdContribCat").innerHTML = !Object.keys(catMap).length
+        ? `<span class="muted">Немає даних</span>`
+        : Object.entries(catMap).sort((a, b) => b[1].total - a[1].total).map(([cat, info]) => {
+            const breakdown = Object.entries(info.members)
+              .map(([m, a]) => `@${m}: ${Math.round((a / info.total) * 100)}% (${fmt(a)})`).join(" · ");
+            return `<div class="tx-item"><div><div class="tx-title">${cat}</div><div class="tx-sub">${breakdown}</div></div><b>${fmt(info.total)}</b></div>`;
+          }).join("");
+
+      // Who owes whom (since last settlement)
+      const lastSettleIdx = gTx.findIndex(t => t.type === "settlement");
+      const activeExp = lastSettleIdx === -1 ? expTx : gTx.slice(0, lastSettleIdx).filter(t => t.type === "expense");
+      const activeTotal = activeExp.reduce((s, t) => s + Number(t.amount), 0);
+      const share = grp.members.length ? activeTotal / grp.members.length : 0;
+      const debtsEl = document.getElementById("gdDebts");
+      if (grp.members.length < 2 || activeTotal === 0) {
+        debtsEl.innerHTML = `<span class="muted">Усі в нулі</span>`;
+      } else {
+        const paid = {}; grp.members.forEach(m => paid[m] = 0);
+        activeExp.forEach(t => paid[t.paidBy] = (paid[t.paidBy] || 0) + Number(t.amount));
+        debtsEl.innerHTML = Object.entries(paid).map(([m, p]) => {
+          const diff = p - share;
+          return `<div class="row" style="margin-bottom:4px; font-size:14px;">
+            <span>@${m}</span>
+            <span class="${diff >= 0 ? "green" : "red"}">${diff >= 0 ? `має отримати ${fmt(diff)}` : `винен ${fmt(-diff)}`}</span>
+          </div>`;
+        }).join("");
+      }
+
+      // Group feed
+      document.getElementById("gdTxList").innerHTML = !gTx.length
+        ? `<span class="muted">Порожньо</span>`
+        : gTx.slice(0, 30).map(t => `
+          <div class="tx-item" onclick="deleteTx('${t.id}','${grp.id}')">
+            <div>
+              <div class="tx-title">${t.category}${t.note ? ` · ${t.note}` : ""}</div>
+              <div class="tx-sub">${t.date} · платив @${t.paidBy}</div>
+            </div>
+            <div class="tx-amt">${t.type === "settlement" ? "✓" : fmt(t.amount, t.currency)}</div>
+          </div>
+        `).join("");
+    }
+
+    // =========================================================================
+    // 7. АНАЛІТИКА
+    // =========================================================================
+    function renderAnalytics() {
+      const now = new Date();
+      const curYM = now.toISOString().slice(0, 7);
+      const prevD = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const prevYM = prevD.toISOString().slice(0, 7);
+
+      const exp = state.transactions.filter(t => t.scope === "personal" && t.type === "expense" && t.currency === state.currency);
+      const curExp = exp.filter(t => (t.date || "").startsWith(curYM));
+      const prevExp = exp.filter(t => (t.date || "").startsWith(prevYM));
+
+      const curSum = curExp.reduce((s, t) => s + Number(t.amount), 0);
+      const prevSum = prevExp.reduce((s, t) => s + Number(t.amount), 0);
+
+      let cmpText = `Цього місяця витрачено <b>${fmt(curSum)}</b>.`;
+      if (prevSum > 0) {
+        const diffPct = Math.round(((curSum - prevSum) / prevSum) * 100);
+        cmpText += ` Це на <b class="${diffPct > 0 ? "red" : "green"}">${Math.abs(diffPct)}% ${diffPct > 0 ? "більше" : "менше"}</b>, ніж минулого місяця (${fmt(prevSum)}).`;
+      }
+      document.getElementById("anCompare").innerHTML = cmpText;
+
+      const byCat = {};
+      curExp.forEach(t => byCat[t.category] = (byCat[t.category] || 0) + Number(t.amount));
+      const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      document.getElementById("anCats").innerHTML = !sorted.length
+        ? `<span class="muted">Немає витрат за цей місяць</span>`
+        : sorted.map(([c, a]) => {
+            const pct = curSum ? Math.round((a / curSum) * 100) : 0;
+            return `<div style="margin-bottom:10px;">
+              <div class="row" style="font-size:14px;"><span>${c}</span><span><b>${fmt(a)}</b> (${pct}%)</span></div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div>
+            </div>`;
+          }).join("");
+    }
+
+    // =========================================================================
+    // 8. ДОДАВАННЯ ТРАНЗАКЦІЇ, ЛІМІТИ, ШАБЛОНИ, AI-ІМПОРТ
+    // =========================================================================
+    window.openAddModal = () => {
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txNote").value = "";
+      document.getElementById("txCardUah").value = "";
+      document.getElementById("txDate").value = todayStr();
+      document.getElementById("txCurrency").value = state.currency;
+
+      const scopeSel = document.getElementById("txScope");
+      scopeSel.innerHTML = `<option value="personal">Особистий бюджет</option>` +
+        state.groups.map(g => `<option value="${g.id}">Група: ${g.name}</option>`).join("");
+      setTxType("expense");
+      toggleGroupFields();
+      document.getElementById("addModal").classList.remove("hidden");
+    };
+
+    window.setTxType = (t) => {
+      state.txType = t;
+      document.getElementById("txTypeExp").classList.toggle("active", t === "expense");
+      document.getElementById("txTypeInc").classList.toggle("active", t === "income");
+      const cats = t === "expense" ? state.categories : DEFAULT_INC_CATS;
+      document.getElementById("txCategory").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+    };
+
+    window.toggleGroupFields = () => {
+      const sc = document.getElementById("txScope").value;
+      const box = document.getElementById("txGroupOpts");
+      if (sc === "personal") return box.classList.add("hidden");
+      box.classList.remove("hidden");
+      const grp = state.groups.find(g => g.id === sc);
+      document.getElementById("txPaidBy").innerHTML = (grp?.members || [state.user.username])
+        .map(m => `<option value="${m}" ${m === state.user.username ? "selected" : ""}>@${m}</option>`).join("");
+    };
+
+    window.saveTx = async () => {
+      const amount = parseFloat(document.getElementById("txAmount").value);
+      if (!amount || amount <= 0) return toast("Введи коректну суму");
+      const scope = document.getElementById("txScope").value;
+      await persistTx({
+        scope,
+        type: state.txType,
+        amount,
+        currency: document.getElementById("txCurrency").value,
+        category: document.getElementById("txCategory").value,
+        note: document.getElementById("txNote").value.trim(),
+        date: document.getElementById("txDate").value || todayStr(),
+        cardUah: parseFloat(document.getElementById("txCardUah").value) || null,
+        paidBy: scope === "personal" ? state.user.username : document.getElementById("txPaidBy").value
+      });
+      closeModal("addModal");
+      toast("Збережено!");
+    };
+
+    // AI Prompt & Import
+    window.copyAIPrompt = () => {
+      const prompt = `Розбери мою банківську виписку (наприклад, Monobank) або фото чека і поверни ТІЛЬКИ валідний JSON-масив без жодного іншого тексту.
+Правила:
+1. Використовуй валюту самої операції ("EUR" або "UAH"). Якщо це списання в EUR з гривневої картки, у "amount" пиши суму в EUR, у "currency" пиши "EUR", а суму списання в гривні запиши в "cardUah".
+2. Категорії витрат бери ТІЛЬКИ з цього списку: ${JSON.stringify(state.categories)}. Для доходів: ${JSON.stringify(DEFAULT_INC_CATS)}.
+3. Формат кожного об'єкта:
+{"date":"YYYY-MM-DD","type":"expense","amount":5.35,"currency":"EUR","category":"Продукти","note":"SPAR","cardUah":267.45}`;
+      navigator.clipboard.writeText(prompt);
+      toast("Промпт скопійовано!");
+    };
+
+    window.openImportModal = () => {
+      document.getElementById("impScope").innerHTML = `<option value="personal">У особистий бюджет</option>` +
+        state.groups.map(g => `<option value="${g.id}">У групу: ${g.name}</option>`).join("");
+      document.getElementById("impJson").value = "";
+      document.getElementById("importModal").classList.remove("hidden");
+    };
+
+    window.runImport = async () => {
+      try {
+        const raw = document.getElementById("impJson").value.trim().replace(/^```json|```$/g, "");
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) throw new Error("Очікується масив []");
+        const scope = document.getElementById("impScope").value;
+        for (const item of arr) {
+          await persistTx({
+            scope,
+            type: item.type === "income" ? "income" : "expense",
+            amount: Math.abs(Number(item.amount)),
+            currency: item.currency === "UAH" ? "UAH" : "EUR",
+            category: item.category || "Інше",
+            note: item.note || "",
+            date: item.date || todayStr(),
+            cardUah: item.cardUah ? Math.abs(Number(item.cardUah)) : null,
+            paidBy: state.user.username
+          });
+        }
+        closeModal("importModal");
+        toast(`Імпортовано ${arr.length} записів!`);
+      } catch (e) {
+        toast("Помилка JSON: " + e.message);
+      }
+    };
+
+    // Limits
+    window.openLimitModal = () => {
+      const lims = state.limits[state.currency] || {};
+      document.getElementById("limitInputs").innerHTML = state.categories.map(c => `
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-size:14px;">${c}</span>
+          <input data-lim-cat="${c}" type="number" value="${lims[c] || ""}" placeholder="0" style="width:110px; margin:0; padding:8px;" />
+        </div>
+      `).join("");
+      document.getElementById("limitModal").classList.remove("hidden");
+    };
+    window.saveLimits = async () => {
+      const next = {};
+      document.querySelectorAll("[data-lim-cat]").forEach(inp => {
+        const v = parseFloat(inp.value);
+        if (v > 0) next[inp.dataset.limCat] = v;
+      });
+      state.limits[state.currency] = next;
+      await persistUserMeta();
+      closeModal("limitModal"); renderAll(); toast("Ліміти оновлено");
+    };
+
+    // Recurring
+    window.openRecurringModal = () => {
+      document.getElementById("recCat").innerHTML = state.categories.map(c => `<option value="${c}">${c}</option>`).join("");
+      document.getElementById("recScope").innerHTML = `<option value="personal">Особистий</option>` +
+        state.groups.map(g => `<option value="${g.id}">Група: ${g.name}</option>`).join("");
+      document.getElementById("recModal").classList.remove("hidden");
+    };
+    window.saveRecurring = async () => {
+      const title = document.getElementById("recTitle").value.trim();
+      const amount = parseFloat(document.getElementById("recAmount").value);
+      if (!title || !amount) return toast("Заповни назву і суму");
+      state.recurring.push({
+        id: "r_" + Date.now(), title, amount,
+        currency: document.getElementById("recCurr").value,
+        category: document.getElementById("recCat").value,
+        scope: document.getElementById("recScope").value
+      });
+      await persistUserMeta();
+      closeModal("recModal"); renderSettings(); toast("Шаблон збережено");
+    };
+    window.applyRecurring = async (id) => {
+      const r = state.recurring.find(x => x.id === id);
+      if (!r) return;
+      await persistTx({
+        scope: r.scope, type: "expense", amount: r.amount, currency: r.currency,
+        category: r.category, note: r.title, date: todayStr(), cardUah: null, paidBy: state.user.username
+      });
+      toast(`Додано: ${r.title}`);
+    };
+
+    // Categories & Export
+    window.addCategory = async () => {
+      const c = document.getElementById("newCatName").value.trim();
+      if (!c || state.categories.includes(c)) return;
+      state.categories.push(c);
+      document.getElementById("newCatName").value = "";
+      await persistUserMeta(); renderSettings();
+    };
+    window.exportJSON = () => {
+      const blob = new Blob([JSON.stringify(state.transactions, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `budget_${todayStr()}.json`; a.click();
+    };
+    window.exportCSV = () => {
+      const rows = [["Date","Scope","Type","Amount","Currency","Category","Note","PaidBy","CardUAH"]];
+      state.transactions.forEach(t => rows.push([t.date, t.scope, t.type, t.amount, t.currency, t.category, `"${(t.note||"").replace(/"/g,'""')}"`, t.paidBy, t.cardUah||""]));
+      const blob = new Blob(["\uFEFF" + rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `budget_${todayStr()}.csv`; a.click();
+    };
+
+    function renderSettings() {
+      document.getElementById("catsManage").innerHTML = state.categories.map(c => `<span class="pill">${c}</span>`).join("");
+      document.getElementById("recurringList").innerHTML = !state.recurring.length
+        ? `<span class="muted">Шаблонів ще немає</span>`
+        : state.recurring.map(r => `
+          <div class="tx-item">
+            <div><div class="tx-title">${r.title}</div><div class="tx-sub">${r.category} · ${fmt(r.amount, r.currency)}</div></div>
+            <button class="btn btn-sec btn-sm" onclick="applyRecurring('${r.id}')">+ Додати</button>
+          </div>
+        `).join("");
+    }
+
+    // =========================================================================
+    // 9. ЗАПУСК
+    // =========================================================================
+    function startApp() {
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      document.getElementById("bottomNav").classList.remove("hidden");
+      document.getElementById("userLabel").textContent = "@" + state.user.username;
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = USE_CLOUD ? "Cloud" : "Local";
+      badge.classList.toggle("cloud", USE_CLOUD);
+      renderAll();
+    }
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+    if (USE_CLOUD) {
+      fb.onAuthStateChanged(auth, async (u) => {
+        if (u) {
+          state.user = { uid: u.uid, username: u.email.split("@")[0] };
+          startApp();
+          await subscribeCloud();
+        } else {
+          document.getElementById("authScreen").classList.remove("hidden");
+        }
+      });
+    } else {
+      loadLocal();
+      if (state.user) startApp();
+      else {
+        document.getElementById("authHint").textContent = "Локальний режим (Firebase ще не підключено). Інвайт-код: " + INVITE_CODE;
+        document.getElementById("authScreen").classList.remove("hidden");
+      }
+    }
+  </script>
+</body>
+</html>
